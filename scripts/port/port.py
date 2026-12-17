@@ -89,6 +89,53 @@ def xform(rel, fn):
     write(p, fn(read(p)))
 
 
+# ------------------------------------------- hoist switch-local helpers
+# Upstream declares callIdArg/acpFileArg/acpQueryArg between the case clauses
+# of consumeActivity's switch. Bun/JSC leaves block-scoped function
+# declarations inside a switch in TDZ until their declaration is evaluated,
+# so jumping straight to a later case throws ReferenceError ("Cannot access
+# 'acpQueryArg' before initialization") and kills the session. Hoist them to
+# module scope beside ACP_READ_TOOLS.
+HELPERS = '''/** Bridge callId arg of an MCP tool call (bridge_poll_result requires it). */
+function callIdArg(args: Record<string, unknown>): string | undefined {
+\tconst v = args.callId;
+\treturn typeof v === "string" && v.length > 0 ? v : undefined;
+}
+
+/** File-path argument of an ACP tool call (observed: `file_path` on edits,
+ *  `AbsolutePath` on view_file). Returns undefined when no path-like arg
+ *  exists. */
+function acpFileArg(args: Record<string, unknown>): string | undefined {
+\tfor (const [k, v] of Object.entries(args)) {
+\t\tif (typeof v === "string" && v.trim() && /file|path/i.test(k)) return v;
+\t}
+\treturn undefined;
+}
+
+/** Search-target argument of an ACP search call (observed: grep_search's
+ *  `pattern`, search-family `query`). Returns undefined for other calls. */
+function acpQueryArg(args: Record<string, unknown>): string | undefined {
+\tfor (const [k, v] of Object.entries(args)) {
+\t\tif (typeof v === "string" && v.trim() && /query|pattern/i.test(k)) return v;
+\t}
+\treturn undefined;
+}
+
+'''
+
+
+def hoist_switch_helpers(t):
+    t = sub(t, '\t\t\treturn "continue";\n' + HELPERS + '\t\tcase "tool_done": {',
+            '\t\t\treturn "continue";\n\t\tcase "tool_done": {', 1, "provider switch helpers")
+    t = sub(t, 'const ACP_READ_TOOLS = new Set(["read_file", "view_file"]);\n\nexport function consumeActivity(',
+            'const ACP_READ_TOOLS = new Set(["read_file", "view_file"]);\n\n' + HELPERS + 'export function consumeActivity(',
+            1, "provider helpers hoist")
+    return t
+
+
+xform("provider.ts", hoist_switch_helpers)
+
+
 # ------------------------------------------------------------- ask-tool
 def ask_tool(t):
     t = sub(
@@ -478,5 +525,9 @@ for base in ("src", "extensions"):
                     fail(f"guard: {bad} still present in {os.path.join(dirpath, fn)}")
             if "registerEntryRenderer" in t:
                 fail(f"guard: registerEntryRenderer still present in {os.path.join(dirpath, fn)}")
+prov_p = os.path.join(ROOT, "src", "provider.ts")
+prov = read(prov_p)
+if prov.index("function acpQueryArg(") > prov.index("export function consumeActivity("):
+    fail("guard: switch helpers not hoisted above consumeActivity in src/provider.ts")
 
 print(f"port ok: upstream {ver} -> {pkg['version']}")

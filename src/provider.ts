@@ -1863,6 +1863,31 @@ const ACP_EDIT_TOOLS = ACP_MUTATING_TOOLS;
  *  path belongs in the compaction read list (#32). */
 const ACP_READ_TOOLS = new Set(["read_file", "view_file"]);
 
+/** Bridge callId arg of an MCP tool call (bridge_poll_result requires it). */
+function callIdArg(args: Record<string, unknown>): string | undefined {
+	const v = args.callId;
+	return typeof v === "string" && v.length > 0 ? v : undefined;
+}
+
+/** File-path argument of an ACP tool call (observed: `file_path` on edits,
+ *  `AbsolutePath` on view_file). Returns undefined when no path-like arg
+ *  exists. */
+function acpFileArg(args: Record<string, unknown>): string | undefined {
+	for (const [k, v] of Object.entries(args)) {
+		if (typeof v === "string" && v.trim() && /file|path/i.test(k)) return v;
+	}
+	return undefined;
+}
+
+/** Search-target argument of an ACP search call (observed: grep_search's
+ *  `pattern`, search-family `query`). Returns undefined for other calls. */
+function acpQueryArg(args: Record<string, unknown>): string | undefined {
+	for (const [k, v] of Object.entries(args)) {
+		if (typeof v === "string" && v.trim() && /query|pattern/i.test(k)) return v;
+	}
+	return undefined;
+}
+
 export function consumeActivity(
 	stream: AssistantMessageEventStream,
 	blocks: BlockState,
@@ -1901,31 +1926,6 @@ export function consumeActivity(
 			}
 			if (looksBackgroundNativeCall(activity.args)) feats.onBackgroundArg?.(activity.args);
 			return "continue";
-/** Bridge callId arg of an MCP tool call (bridge_poll_result requires it). */
-function callIdArg(args: Record<string, unknown>): string | undefined {
-	const v = args.callId;
-	return typeof v === "string" && v.length > 0 ? v : undefined;
-}
-
-/** File-path argument of an ACP tool call (observed: `file_path` on edits,
- *  `AbsolutePath` on view_file). Returns undefined when no path-like arg
- *  exists. */
-function acpFileArg(args: Record<string, unknown>): string | undefined {
-	for (const [k, v] of Object.entries(args)) {
-		if (typeof v === "string" && v.trim() && /file|path/i.test(k)) return v;
-	}
-	return undefined;
-}
-
-/** Search-target argument of an ACP search call (observed: grep_search's
- *  `pattern`, search-family `query`). Returns undefined for other calls. */
-function acpQueryArg(args: Record<string, unknown>): string | undefined {
-	for (const [k, v] of Object.entries(args)) {
-		if (typeof v === "string" && v.trim() && /query|pattern/i.test(k)) return v;
-	}
-	return undefined;
-}
-
 		case "tool_done": {
 			// Gate C (ACP): the server already executed the tool; nothing parks.
 			// Edit display has TWO paths on ACP:
