@@ -5,7 +5,7 @@
 // like /agy engine, takes effect on the next pi start (drivers wire at load).
 // Startup checks the CLI once per process and offers setup when needed.
 //
-// UI: the native ctx.ui.select() dialog (omp 19.2.1+; replaces the
+// UI: the native ctx.ui.select() dialog (omp 19.4.11+; replaces the
 // @estebanforge/pi-tui-dialogs choice modal): one decision statement, a
 // closed option list, esc cancels.
 
