@@ -44,7 +44,7 @@ jobs:
           tar -xzf "$TMP"/estebanforge-pi-antigravity-bridge-*.tgz -C "$TMP/x"
           python3 scripts/port/port.py "$TMP/x/package" . 19.4.11
           bun install
-          bun build extensions/index.ts --target=bun --outfile=/dev/null
+          for f in $(find src extensions -name '*.ts'); do bun build "$f" --target=bun --external '*' --outfile=/dev/null >/dev/null || { echo "syntax fail: $f"; exit 1; }; done
 
       - name: Commit and push
         if: steps.check.outputs.action == 'port'
