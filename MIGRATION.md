@@ -110,5 +110,9 @@ mapping:
 1. Re-port per playbook above (bump version to `<upstream>-fork.1`).
 2. Acceptance checks above.
 3. `git add -A && git commit` in this dir, `git push`.
-4. `omp update --plugins` (or `bun update pi-antigravity-bridge-omp-fork`
-   in `~/.omp/plugins`) pulls the pushed commit; restart omp.
+4. Run `scripts/pull-latest.sh` from this dir: it removes the fork's
+   `bun.lock` package entry + installed copy in `~/.omp/plugins` and
+   reinstalls, resolving the `github:` dep to the just-pushed HEAD.
+   Plain `bun update` does not re-resolve git deps to new commits, and
+   `omp update --plugins` / `omp plugin upgrade` only handle marketplace
+   plugins (verified 2026-12-17). Restart omp afterwards.
