@@ -1,0 +1,60 @@
+name: Port upstream release
+
+# When EstebanForge publishes a new @estebanforge/pi-antigravity-bridge,
+# re-port it into this fork (scripts/port/port.py) and push to main.
+# Locally, `omp plugin upgrade pi-antigravity-bridge-omp-fork` then pulls
+# the new commit. If upstream changes a section the port script anchors
+# on, the script fails loudly and this workflow goes red instead of
+# pushing a half-port — re-port manually per MIGRATION.md.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  port:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Compare upstream version
+        id: check
+        run: |
+          LATEST=$(npm view @estebanforge/pi-antigravity-bridge version)
+          CURRENT=$(python3 -c "import json; print(json.load(open('package.json'))['version'].split('-fork')[0])")
+          echo "latest=$LATEST current=$CURRENT" >> "$GITHUB_OUTPUT"
+          if [ "$LATEST" = "$CURRENT" ]; then
+            echo "action=none" >> "$GITHUB_OUTPUT"
+          else
+            echo "action=port" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Port upstream $LATEST
+        if: steps.check.outputs.action == 'port'
+        run: |
+          TMP=$(mktemp -d)
+          npm pack "@estebanforge/pi-antigravity-bridge@${{ steps.check.outputs.latest }}" --pack-destination "$TMP" >/dev/null
+          mkdir -p "$TMP/x"
+          tar -xzf "$TMP"/estebanforge-pi-antigravity-bridge-*.tgz -C "$TMP/x"
+          python3 scripts/port/port.py "$TMP/x/package" . 19.4.11
+          bun install
+          bun build extensions/index.ts --target=bun --outfile=/dev/null
+
+      - name: Commit and push
+        if: steps.check.outputs.action == 'port'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes after port; nothing to push."
+            exit 0
+          fi
+          git commit -m "Port @estebanforge/pi-antigravity-bridge@${{ steps.check.outputs.latest }} (auto-port)"
+          git push

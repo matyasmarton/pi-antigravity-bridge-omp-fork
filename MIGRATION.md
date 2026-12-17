@@ -5,7 +5,9 @@ Fork of `@estebanforge/pi-antigravity-bridge@1.23.6` as
 Source of truth: this directory, published to
 github.com/matyasmarton/pi-antigravity-bridge-omp-fork and registered in
 `~/.omp/plugins/package.json` as a `github:` dependency, so
-`omp update --plugins` / `bun update` pulls the latest pushed port.
+`omp plugin upgrade pi-antigravity-bridge-omp-fork` pulls the latest
+pushed port. Upstream releases are ported automatically by GitHub
+Actions (`.github/workflows/port-upstream.yml`).
 Only this fork loads on omp: every legacy `@earendil-works/*` /
 `@mariozechner/*` / `@estebanforge/pi-tui-dialogs` value import fails
 extension validation there.
@@ -107,12 +109,16 @@ mapping:
 
 ## Updating
 
-1. Re-port per playbook above (bump version to `<upstream>-fork.1`).
-2. Acceptance checks above.
-3. `git add -A && git commit` in this dir, `git push`.
-4. Run `scripts/pull-latest.sh` from this dir: it removes the fork's
-   `bun.lock` package entry + installed copy in `~/.omp/plugins` and
-   reinstalls, resolving the `github:` dep to the just-pushed HEAD.
-   Plain `bun update` does not re-resolve git deps to new commits, and
-   `omp update --plugins` / `omp plugin upgrade` only handle marketplace
-   plugins (verified 2026-12-17). Restart omp afterwards.
+1. Upstream releases are ported automatically by
+   `.github/workflows/port-upstream.yml` (daily schedule): it compares the
+   npm latest version against this fork's base version, runs
+   `scripts/port/port.py`, reinstalls, smoke-builds, and pushes to `main`.
+   If upstream changes a section the script anchors on, it fails loudly
+   (red workflow) — re-port manually per the playbook above, fix
+   `scripts/port/port.py` anchors, and push.
+2. Locally: `omp plugin upgrade pi-antigravity-bridge-omp-fork` pulls the
+   latest pushed commit and restarts are picked up on next omp start.
+   (Bare `omp update --plugins` / `omp plugin upgrade` only handle
+   marketplace plugins; the targeted upgrade is the one that pulls git
+   deps — verified 2026-12-17. `scripts/pull-latest.sh` remains as a
+   bun-level fallback that force-re-resolves the github dep.)
