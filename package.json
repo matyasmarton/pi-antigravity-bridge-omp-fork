@@ -1,7 +1,7 @@
 {
   "name": "pi-antigravity-bridge-omp-fork",
-  "version": "1.23.6-fork.1",
-  "description": "Gemini provider for Pi via the Antigravity ACP server or stream-json agy CLI. Local durable fork of @estebanforge/pi-antigravity-bridge@1.23.6 migrated to reactive @oh-my-pi/* (omp 19.4.11+).",
+  "version": "1.23.8-fork.1",
+  "description": "Gemini provider for Pi via the Antigravity ACP server or stream-json agy CLI. Local durable fork of @estebanforge/pi-antigravity-bridge@1.23.8 migrated to reactive @oh-my-pi/* (omp 19.4.11+).",
   "keywords": [
     "pi-package",
     "pi-extension",

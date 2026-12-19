@@ -2,7 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.23.8] - 2026-12-18
+
+### Changed
+
+- `FALLBACK_MODELS` (the offline picker used when `agy models` fails at load) now mirrors the agy 1.6.0 catalog: adds `gemini-4-neon`, `gemini-4-carbon`, `gemini-helium` (effort tiers as offered; carbon has no xhigh), the fixed-slug Orchestrator pair, and `claude-opus-5-5`; drops the retired `gemini-3.8-flash` / `gemini-3.1-pro` bases; `gemini-4-hydrogen` gains its xhigh tier and keeps the first slot as the offline default. [src/models.ts](src/models.ts).
+
+## [1.23.7] - 2026-12-18
+
+### Fixed
+
+- ACP driver stall/timeout warns now reach their friendly toasts ("Antigravity stalled with no output; the turn was stopped" / "Antigravity turn timed out") instead of the raw "Antigravity warning: stall" generic: the ACP driver logs bare `stall` / `timeout` event names while the warn-to-toast wrapper matched only the stream-json suffixed forms (`stall:<turnId>` / `timeout:<turnId>`) (issue #67, reported by @atztao). `turn-end` joins the silent set next to `abort:` / `connection-exited`: every failed turn already finalizes with an error block in pi, so the extra "Antigravity warning: turn-end" toast was duplicate noise. Classification moved into the pure `warnToastText()` (both drivers' event-name contract pinned by tests). [src/warn-toast.ts](src/warn-toast.ts), [extensions/index.ts](extensions/index.ts), [tests/warn-toast.test.ts](tests/warn-toast.test.ts).
+- ACP `agy-usage` footer and `turn-usage` logs now capture exact `PromptResponse.usage` (`cacheRead`) on `message_end`, supersede mid-turn synthetic/empty `toolUse` entries from the same prompt, and show `cache —` until a cache read is observed rather than always displaying `cache 0%` (issue #68, reported by @LuciMars). The accumulator keeps its per-run reset at `agent_end`; `acp.usageEstimate: "off"` keeps the footer silent even for exact numbers, and settled absolutes are the context-clamped counts (the cache ratio stays exact). [extensions/index.ts](extensions/index.ts), [tests/acp-usage-status.test.ts](tests/acp-usage-status.test.ts).
 
 ## [1.23.6] - 2026-12-17
 
